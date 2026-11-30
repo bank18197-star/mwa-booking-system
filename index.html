@@ -63,30 +63,25 @@
 
     /* Theme Toggle Switch */
     .theme-toggle {
-      display: inline-flex; align-items: center; gap: 7px;
-      padding: 5px 10px 5px 6px; border-radius: 999px;
-      border: 1px solid var(--border-strong); background: var(--surface-muted);
-      color: var(--ink); font-family: inherit; font-size: 0.78rem; font-weight: 600;
-      cursor: pointer; transition: background 0.2s, border-color 0.2s;
-      white-space: nowrap; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 4px; border-radius: 999px;
+      border: none; background: transparent;
+      cursor: pointer; transition: opacity 0.2s, transform 0.15s;
+      flex-shrink: 0; opacity: 0.85;
     }
-    .theme-toggle:hover { background: var(--mwa-blue-soft); border-color: var(--mwa-blue); }
+    .theme-toggle:hover { opacity: 1; }
     .theme-switch-track {
-      position: relative; width: 34px; height: 20px; border-radius: 999px;
-      background: #cbd5e1; transition: background 0.2s; flex-shrink: 0;
+      position: relative; width: 38px; height: 22px; border-radius: 999px;
+      background: rgba(17, 28, 45, 0.14); transition: background 0.2s; flex-shrink: 0;
     }
-    html[data-theme="dark"] .theme-switch-track { background: var(--mwa-blue); }
+    html[data-theme="dark"] .theme-switch-track { background: rgba(56, 189, 248, 0.32); }
     .theme-switch-thumb {
-      position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
-      border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center;
-      transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.25); color: #f59e0b;
+      position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+      border-radius: 50%; background: var(--surface); display: flex; align-items: center; justify-content: center;
+      transition: transform 0.2s, background 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); color: #f59e0b;
     }
-    html[data-theme="dark"] .theme-switch-thumb { transform: translateX(14px); color: #1d75d8; }
-    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    @media (max-width: 640px) {
-      .topbar .theme-toggle-label { display: none; }
-      .topbar .theme-toggle { padding: 4px 5px; }
-    }
+    html[data-theme="dark"] .theme-switch-thumb { transform: translateX(16px); background: #0f172a; color: #38bdf8; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
     * { box-sizing: border-box; }
     html, body { max-width: 100%; }
     body { overflow-x: hidden; }
@@ -289,9 +284,8 @@
           <div class="auth-brand-title" style="font-weight:700;font-size:1.05rem;color:var(--mwa-blue);line-height:1.2;">การประปานครหลวง</div>
           <div style="font-size:0.85rem;color:var(--ink-secondary);font-weight:500;">กองคลังพัสดุกลาง (สคพ.2)</div>
         </div>
-        <button type="button" class="theme-toggle" id="theme-toggle-login" role="switch" aria-checked="false" aria-label="สลับโหมดกลางวัน/กลางคืน" onclick="toggleTheme()">
+        <button type="button" class="theme-toggle" id="theme-toggle-login" role="switch" aria-checked="false" aria-label="สลับโหมดกลางวัน/กลางคืน" title="สลับโหมดกลางวัน/กลางคืน" onclick="toggleTheme()">
           <span class="theme-switch-track"><span class="theme-switch-thumb" data-theme-icon></span></span>
-          <span class="theme-toggle-label" data-theme-label>โหมดกลางวัน</span>
         </button>
       </div>
       <div class="auth-badge">ระบบนัดหมายคืนวัสดุรื้อคืน</div>
@@ -355,9 +349,8 @@
           <h2 id="page-title">หน้าหลัก (ปฏิทินรายการจอง)</h2>
         </div>
         <div class="topbar-actions">
-          <button type="button" class="theme-toggle" id="theme-toggle-app" role="switch" aria-checked="false" aria-label="สลับโหมดกลางวัน/กลางคืน" onclick="toggleTheme()">
+          <button type="button" class="theme-toggle" id="theme-toggle-app" role="switch" aria-checked="false" aria-label="สลับโหมดกลางวัน/กลางคืน" title="สลับโหมดกลางวัน/กลางคืน" onclick="toggleTheme()">
             <span class="theme-switch-track"><span class="theme-switch-thumb" data-theme-icon></span></span>
-            <span class="theme-toggle-label" data-theme-label>โหมดกลางวัน</span>
           </button>
           <button class="btn btn-primary" id="quick-book-btn">+ จองคิวคืนวัสดุ</button>
         </div>
