@@ -298,6 +298,23 @@
     .cal-cell.weekend .cal-day-num { color: #b91c1c; }
     .cal-cell.today { background: #f0f7ff; }
     .cal-cell.today .cal-day-num { background: var(--mwa-blue); color: #fff; }
+    .cal-cell.holiday { background: #fff1f2; }
+    .cal-cell.holiday:hover { background: #ffe4e6; }
+    .cal-cell.holiday .cal-day-num { color: #be123c; font-weight: 700; }
+    .cal-holiday-pill {
+      font-size: 0.72rem; font-weight: 600; padding: 3px 6px; border-radius: 4px; margin-bottom: 3px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      background: #ffe4e6; color: #be123c; border-left: 3px solid #e11d48;
+    }
+    html[data-theme="dark"] .cal-cell.holiday { background: rgba(225, 29, 72, 0.14); }
+    html[data-theme="dark"] .cal-cell.holiday:hover { background: rgba(225, 29, 72, 0.22); }
+    html[data-theme="dark"] .cal-cell.holiday .cal-day-num { color: #fda4af; }
+    html[data-theme="dark"] .cal-holiday-pill { background: rgba(225, 29, 72, 0.22); color: #fecdd3; border-left-color: #fb7185; }
+    .holiday-banner {
+      grid-column: 1 / -1; padding: 12px 14px; border-radius: var(--radius);
+      background: var(--danger-soft); color: var(--danger);
+      border: 1px solid rgba(225, 29, 72, 0.35); font-size: 0.9rem; font-weight: 600;
+    }
     .cal-day-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .cal-day-num { font-weight: 600; font-size: 0.85rem; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
     .cal-cell.today .cal-day-num { background: var(--mwa-blue); color: #fff; }
@@ -574,7 +591,7 @@
     const state = {
       user: null, token: '', rememberMe: true, isDefaultPassword: false, pwBannerDismissed: false,
       timeSlots: ['08.30–09.30','09.31–10.30','10.31–11.30','13.01–14.00','14.01–15.00'],
-      locations: [], allBookings: [], allBookingsLoaded: false, bookingsCache: [],
+      holidays: {}, locations: [], allBookings: [], allBookingsLoaded: false, bookingsCache: [],
       initialCalendar: null, imageCache: {}, lastSyncTs: 0,
       currentPage: 'calendar', calYear: new Date().getFullYear(), calMonth: new Date().getMonth() + 1, calLocationId: '',
     };
@@ -608,6 +625,7 @@
         rememberMe: state.rememberMe !== false,
         isDefaultPassword: !!state.isDefaultPassword,
         timeSlots: state.timeSlots,
+        holidays: state.holidays,
         locations: state.locations,
         allBookings: state.allBookings,
         allBookingsLoaded: !!state.allBookingsLoaded,
@@ -760,6 +778,7 @@
       if (res.token) state.token = res.token;
       if (typeof res.isDefaultPassword === 'boolean') state.isDefaultPassword = res.isDefaultPassword;
       if (Array.isArray(res.timeSlots) && res.timeSlots.length) state.timeSlots = res.timeSlots;
+      if (res.holidays && typeof res.holidays === 'object') state.holidays = res.holidays;
       if (Array.isArray(res.locations)) state.locations = res.locations;
       if (res.initialCalendar) state.initialCalendar = res.initialCalendar;
       if (Array.isArray(res.allBookings)) {
@@ -952,6 +971,37 @@
       return syncDataSilently_._inflight;
     }
 
+    const DEFAULT_THAI_HOLIDAYS = {
+      '2026-01-01': 'วันขึ้นปีใหม่', '2026-01-02': 'วันหยุดราชการเพิ่มเติมกรณีพิเศษ', '2026-03-03': 'วันมาฆบูชา',
+      '2026-04-06': 'วันจักรี', '2026-04-13': 'วันสงกรานต์', '2026-04-14': 'วันสงกรานต์', '2026-04-15': 'วันสงกรานต์',
+      '2026-05-01': 'วันแรงงานแห่งชาติ', '2026-05-04': 'วันฉัตรมงคล', '2026-05-13': 'วันพืชมงคล',
+      '2026-05-31': 'วันวิสาขบูชา', '2026-06-01': 'ชดเชยวันวิสาขบูชา', '2026-06-03': 'วันเฉลิมพระชนมพรรษาพระราชินี',
+      '2026-07-28': 'วันเฉลิมพระชนมพรรษา ร.10', '2026-07-29': 'วันอาสาฬหบูชา', '2026-07-30': 'วันเข้าพรรษา',
+      '2026-08-12': 'วันแม่แห่งชาติ', '2026-10-13': 'วันนวมินทรมหาราช', '2026-10-23': 'วันปิยมหาราช',
+      '2026-12-05': 'วันพ่อแห่งชาติ / วันชาติ', '2026-12-07': 'ชดเชยวันพ่อแห่งชาติ', '2026-12-10': 'วันรัฐธรรมนูญ',
+      '2026-12-16': 'วันหยุดราชการกรณีพิเศษ', '2026-12-31': 'วันสิ้นปี',
+      '2027-01-01': 'วันขึ้นปีใหม่', '2027-02-21': 'วันมาฆบูชา', '2027-02-22': 'ชดเชยวันมาฆบูชา',
+      '2027-04-06': 'วันจักรี', '2027-04-13': 'วันสงกรานต์', '2027-04-14': 'วันสงกรานต์', '2027-04-15': 'วันสงกรานต์',
+      '2027-05-01': 'วันแรงงานแห่งชาติ', '2027-05-03': 'ชดเชยวันแรงงานแห่งชาติ', '2027-05-04': 'วันฉัตรมงคล',
+      '2027-05-20': 'วันวิสาขบูชา', '2027-06-03': 'วันเฉลิมพระชนมพรรษาพระราชินี',
+      '2027-07-18': 'วันอาสาฬหบูชา', '2027-07-19': 'ชดเชยวันอาสาฬหบูชา', '2027-07-28': 'วันเฉลิมพระชนมพรรษา ร.10',
+      '2027-08-12': 'วันแม่แห่งชาติ', '2027-10-13': 'วันนวมินทรมหาราช', '2027-10-23': 'วันปิยมหาราช',
+      '2027-12-05': 'วันพ่อแห่งชาติ / วันชาติ', '2027-12-06': 'ชดเชยวันพ่อแห่งชาติ', '2027-12-10': 'วันรัฐธรรมนูญ', '2027-12-31': 'วันสิ้นปี'
+    };
+    const FIXED_ANNUAL_HOLIDAYS = {
+      '01-01': 'วันขึ้นปีใหม่', '04-06': 'วันจักรี', '04-13': 'วันสงกรานต์', '04-14': 'วันสงกรานต์', '04-15': 'วันสงกรานต์',
+      '05-01': 'วันแรงงานแห่งชาติ', '05-04': 'วันฉัตรมงคล', '06-03': 'วันเฉลิมพระชนมพรรษาพระราชินี',
+      '07-28': 'วันเฉลิมพระชนมพรรษา ร.10', '08-12': 'วันแม่แห่งชาติ', '10-13': 'วันนวมินทรมหาราช',
+      '10-23': 'วันปิยมหาราช', '12-05': 'วันพ่อแห่งชาติ / วันชาติ', '12-10': 'วันรัฐธรรมนูญ', '12-31': 'วันสิ้นปี'
+    };
+    function getHolidayName(dateStr) {
+      const d = String(dateStr || '').trim();
+      if (!d) return '';
+      if (state.holidays && state.holidays[d]) return state.holidays[d];
+      if (DEFAULT_THAI_HOLIDAYS[d]) return DEFAULT_THAI_HOLIDAYS[d];
+      return FIXED_ANNUAL_HOLIDAYS[d.slice(5)] || '';
+    }
+
     window.manualRefreshSync = async function() {
       if (!state.token) return;
       await syncDataSilently_(true);
@@ -1018,11 +1068,14 @@
         const dateStr = state.calYear + '-' + ('0' + state.calMonth).slice(-2) + '-' + ('0' + d).slice(-2);
         const dow = (firstDay + d - 1) % 7;
         const isWeekend = dow === 0 || dow === 6;
+        const holidayName = getHolidayName(dateStr);
         const list = byDate.get(dateStr) || [];
-        const pills = list.slice(0, 3).map((b) => `<div class="cal-pill" title="${esc(b.subject)}">${esc(b.time_slot)} ${esc(b.department)}</div>`).join('');
-        const more = list.length > 3 ? `<div class="cal-more">+อีก ${list.length - 3} รายการ</div>` : '';
+        const holPill = holidayName ? `<div class="cal-holiday-pill" title="วันหยุดราชการ: ${esc(holidayName)}">หยุด: ${esc(holidayName)}</div>` : '';
+        const maxShow = holidayName ? 2 : 3;
+        const pills = list.slice(0, maxShow).map((b) => `<div class="cal-pill" title="${esc(b.subject)}">${esc(b.time_slot)} ${esc(b.department)}</div>`).join('');
+        const more = list.length > maxShow ? `<div class="cal-more">+อีก ${list.length - maxShow} รายการ</div>` : '';
         const cnt = list.length > 0 ? `<span class="cal-day-count">${list.length} คิว</span>` : '';
-        cells += `<div class="cal-cell ${isWeekend ? 'weekend' : ''} ${dateStr === todayStr ? 'today' : ''}" data-date="${dateStr}"><div class="cal-day-head"><span class="cal-day-num">${d}</span>${cnt}</div>${pills}${more}</div>`;
+        cells += `<div class="cal-cell ${isWeekend ? 'weekend' : ''} ${holidayName ? 'holiday' : ''} ${dateStr === todayStr ? 'today' : ''}" data-date="${dateStr}"><div class="cal-day-head"><span class="cal-day-num">${d}</span>${cnt}</div>${holPill}${pills}${more}</div>`;
       }
 
       const calLocOpts = '<option value="">สถานที่คืน: ทั้งหมด</option>' +
@@ -1063,12 +1116,16 @@
         cell.onclick = () => {
           const dateStr = cell.dataset.date;
           const list = byDate.get(dateStr) || [];
-          const canBookDate = dateStr >= todayStrLocal();
+          const holidayName = getHolidayName(dateStr);
+          const canBookDate = !holidayName && dateStr >= todayStrLocal();
+          const holidayBanner = holidayName
+            ? '<div class="alert alert-error" style="margin-bottom:12px"><strong>วันหยุดราชการ: ' + esc(holidayName) + '</strong> &mdash; ปิดรับการจองในวันนี้</div>'
+            : '';
           const bookBtnHtml = canBookDate
             ? '<button class="btn btn-primary" onclick="closeModal(); navigateToBook(\'' + esc(dateStr) + '\')">+ จองคิววันนี้</button>'
-            : '<span style="color:var(--ink-muted);font-size:0.86rem">เลยวันที่จองแล้ว ไม่สามารถจองย้อนหลังได้</span>';
+            : (holidayName ? '' : '<span style="color:var(--ink-muted);font-size:0.86rem">เลยวันที่จองแล้ว ไม่สามารถจองย้อนหลังได้</span>');
           if (!list.length) {
-            openModal('รายการวันที่ ' + dateStr, '<p style="margin-top:0">ยังไม่มีรายการจองในวันนี้</p>' + bookBtnHtml, true);
+            openModal('รายการวันที่ ' + dateStr, holidayBanner + '<p style="margin-top:0">ยังไม่มีรายการจองในวันนี้</p>' + bookBtnHtml, true);
             return;
           }
           const rows = list.map((b) => {
@@ -1101,8 +1158,9 @@
           }).join('');
           const addMoreHtml = canBookDate
             ? '<button class="btn btn-primary" onclick="closeModal(); navigateToBook(\'' + esc(dateStr) + '\')">+ จองเพิ่มในวันนี้</button>'
-            : '<span style="color:var(--ink-muted);font-size:0.86rem">เลยวันที่จองแล้ว ไม่สามารถจองย้อนหลังได้</span>';
+            : (holidayName ? '' : '<span style="color:var(--ink-muted);font-size:0.86rem">เลยวันที่จองแล้ว ไม่สามารถจองย้อนหลังได้</span>');
           openModal('รายการจองวันที่ ' + dateStr, [
+            holidayBanner,
             '<div class="desktop-only-table table-wrap"><table class="table-single-line"><thead><tr><th>เวลา</th><th>หัวข้อ</th><th>สถานที่</th><th>หน่วยงาน</th><th>ผู้ติดต่อ</th><th>สถานะ</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>',
             '<div class="mobile-cards">' + mobileCards + '</div>',
             '<div style="margin-top:14px">' + addMoreHtml + '</div>'
@@ -1307,11 +1365,20 @@
         const dateEl = document.getElementById('bk-date');
         const slotInput = document.getElementById('bk-slot');
         const elBefore = document.getElementById('slots-container');
+        const submitBtn = document.getElementById('bk-submit');
         if (!locEl || !dateEl || !slotInput || !elBefore || mySeq !== state.navSeq) return;
         const locId = locEl.value;
         const date = dateEl.value;
         slotInput.value = '';
         const mySlotSeq = ++slotReqSeq;
+
+        const holidayName = getHolidayName(date);
+        if (holidayName) {
+          elBefore.innerHTML = `<div class="holiday-banner">วันหยุดราชการ (${esc(holidayName)}) &mdash; ปิดทำการ ไม่สามารถจองคิวในวันนี้ได้ กรุณาเลือกวันทำการอื่น</div>`;
+          if (submitBtn) submitBtn.disabled = true;
+          return;
+        }
+        if (submitBtn) submitBtn.disabled = false;
 
         if (state.allBookingsLoaded) {
           paintSlots_(computeLocalSlots_(date), false);
@@ -1347,6 +1414,9 @@
         e.preventDefault();
         const errEl = document.getElementById('bk-error'); errEl.classList.add('hidden');
         const btn = document.getElementById('bk-submit');
+        const pickedDate = document.getElementById('bk-date').value;
+        const holName = getHolidayName(pickedDate);
+        if (holName) { errEl.textContent = 'ไม่สามารถจองได้ เนื่องจากเป็นวันหยุดราชการ (' + holName + ')'; errEl.classList.remove('hidden'); return; }
         if (!document.getElementById('bk-slot').value) { errEl.textContent = 'กรุณาเลือกช่วงเวลาที่ว่าง'; errEl.classList.remove('hidden'); return; }
         if (!document.getElementById('bk-subject').value.trim() || !document.getElementById('bk-dept').value.trim() || !document.getElementById('bk-person').value.trim() || !document.getElementById('bk-phone').value.trim()) {
           errEl.textContent = 'กรุณากรอกข้อมูลที่มีเครื่องหมาย * ให้ครบถ้วน'; errEl.classList.remove('hidden'); return;
@@ -1626,6 +1696,12 @@
         const errEl = document.getElementById('edit-bk-err'); errEl.classList.add('hidden');
         const btn = document.getElementById('edit-bk-submit');
         const data = Object.fromEntries(new FormData(e.target).entries());
+        const holName = getHolidayName(data.booking_date);
+        if (holName) {
+          errEl.textContent = 'ไม่สามารถเปลี่ยนเป็นวันหยุดราชการได้ (' + holName + ')';
+          errEl.classList.remove('hidden');
+          return;
+        }
         btn.disabled = true; btn.textContent = 'กำลังบันทึก...';
         try {
           const res = await gas('apiUpdateBooking', state.token, id, data);
@@ -2001,6 +2077,7 @@
         state.rememberMe = snap.rememberMe !== false;
         state.isDefaultPassword = Boolean(snap.isDefaultPassword);
         if (Array.isArray(snap.timeSlots) && snap.timeSlots.length) state.timeSlots = snap.timeSlots;
+        if (snap.holidays && typeof snap.holidays === 'object') state.holidays = snap.holidays;
         if (Array.isArray(snap.locations)) state.locations = snap.locations;
         if (Array.isArray(snap.allBookings) && snap.allBookingsLoaded) {
           state.allBookings = snap.allBookings;
