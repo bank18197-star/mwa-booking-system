@@ -1001,6 +1001,17 @@
       if (DEFAULT_THAI_HOLIDAYS[d]) return DEFAULT_THAI_HOLIDAYS[d];
       return FIXED_ANNUAL_HOLIDAYS[d.slice(5)] || '';
     }
+    function getClosedDayReason(dateStr) {
+      const hol = getHolidayName(dateStr);
+      if (hol) return 'วันหยุดราชการ: ' + hol;
+      const m = String(dateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) {
+        const dow = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay();
+        if (dow === 0) return 'วันหยุดสุดสัปดาห์ (วันอาทิตย์)';
+        if (dow === 6) return 'วันหยุดสุดสัปดาห์ (วันเสาร์)';
+      }
+      return '';
+    }
 
     window.manualRefreshSync = async function() {
       if (!state.token) return;
@@ -1116,14 +1127,14 @@
         cell.onclick = () => {
           const dateStr = cell.dataset.date;
           const list = byDate.get(dateStr) || [];
-          const holidayName = getHolidayName(dateStr);
-          const canBookDate = !holidayName && dateStr >= todayStrLocal();
-          const holidayBanner = holidayName
-            ? '<div class="alert alert-error" style="margin-bottom:12px"><strong>วันหยุดราชการ: ' + esc(holidayName) + '</strong> &mdash; ปิดรับการจองในวันนี้</div>'
+          const closedReason = getClosedDayReason(dateStr);
+          const canBookDate = !closedReason && dateStr >= todayStrLocal();
+          const holidayBanner = closedReason
+            ? '<div class="alert alert-error" style="margin-bottom:12px"><strong>' + esc(closedReason) + '</strong> &mdash; ปิดรับการจองในวันนี้</div>'
             : '';
           const bookBtnHtml = canBookDate
             ? '<button class="btn btn-primary" onclick="closeModal(); navigateToBook(\'' + esc(dateStr) + '\')">+ จองคิววันนี้</button>'
-            : (holidayName ? '' : '<span style="color:var(--ink-muted);font-size:0.86rem">เลยวันที่จองแล้ว ไม่สามารถจองย้อนหลังได้</span>');
+            : (closedReason ? '' : '<span style="color:var(--ink-muted);font-size:0.86rem">เลยวันที่จองแล้ว ไม่สามารถจองย้อนหลังได้</span>');
           if (!list.length) {
             openModal('รายการวันที่ ' + dateStr, holidayBanner + '<p style="margin-top:0">ยังไม่มีรายการจองในวันนี้</p>' + bookBtnHtml, true);
             return;
@@ -1158,7 +1169,7 @@
           }).join('');
           const addMoreHtml = canBookDate
             ? '<button class="btn btn-primary" onclick="closeModal(); navigateToBook(\'' + esc(dateStr) + '\')">+ จองเพิ่มในวันนี้</button>'
-            : (holidayName ? '' : '<span style="color:var(--ink-muted);font-size:0.86rem">เลยวันที่จองแล้ว ไม่สามารถจองย้อนหลังได้</span>');
+            : (closedReason ? '' : '<span style="color:var(--ink-muted);font-size:0.86rem">เลยวันที่จองแล้ว ไม่สามารถจองย้อนหลังได้</span>');
           openModal('รายการจองวันที่ ' + dateStr, [
             holidayBanner,
             '<div class="desktop-only-table table-wrap"><table class="table-single-line"><thead><tr><th>เวลา</th><th>หัวข้อ</th><th>สถานที่</th><th>หน่วยงาน</th><th>ผู้ติดต่อ</th><th>สถานะ</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>',
@@ -1372,9 +1383,9 @@
         slotInput.value = '';
         const mySlotSeq = ++slotReqSeq;
 
-        const holidayName = getHolidayName(date);
-        if (holidayName) {
-          elBefore.innerHTML = `<div class="holiday-banner">วันหยุดราชการ (${esc(holidayName)}) &mdash; ปิดทำการ ไม่สามารถจองคิวในวันนี้ได้ กรุณาเลือกวันทำการอื่น</div>`;
+        const closedReason = getClosedDayReason(date);
+        if (closedReason) {
+          elBefore.innerHTML = `<div class="holiday-banner">${esc(closedReason)} &mdash; ปิดทำการ ไม่สามารถจองคิวในวันนี้ได้ กรุณาเลือกวันทำการอื่น</div>`;
           if (submitBtn) submitBtn.disabled = true;
           return;
         }
@@ -1415,8 +1426,8 @@
         const errEl = document.getElementById('bk-error'); errEl.classList.add('hidden');
         const btn = document.getElementById('bk-submit');
         const pickedDate = document.getElementById('bk-date').value;
-        const holName = getHolidayName(pickedDate);
-        if (holName) { errEl.textContent = 'ไม่สามารถจองได้ เนื่องจากเป็นวันหยุดราชการ (' + holName + ')'; errEl.classList.remove('hidden'); return; }
+        const closedReason = getClosedDayReason(pickedDate);
+        if (closedReason) { errEl.textContent = 'ไม่สามารถจองได้ เนื่องจากตรงกับ' + closedReason; errEl.classList.remove('hidden'); return; }
         if (!document.getElementById('bk-slot').value) { errEl.textContent = 'กรุณาเลือกช่วงเวลาที่ว่าง'; errEl.classList.remove('hidden'); return; }
         if (!document.getElementById('bk-subject').value.trim() || !document.getElementById('bk-dept').value.trim() || !document.getElementById('bk-person').value.trim() || !document.getElementById('bk-phone').value.trim()) {
           errEl.textContent = 'กรุณากรอกข้อมูลที่มีเครื่องหมาย * ให้ครบถ้วน'; errEl.classList.remove('hidden'); return;
@@ -1696,9 +1707,9 @@
         const errEl = document.getElementById('edit-bk-err'); errEl.classList.add('hidden');
         const btn = document.getElementById('edit-bk-submit');
         const data = Object.fromEntries(new FormData(e.target).entries());
-        const holName = getHolidayName(data.booking_date);
-        if (holName) {
-          errEl.textContent = 'ไม่สามารถเปลี่ยนเป็นวันหยุดราชการได้ (' + holName + ')';
+        const closedReason = getClosedDayReason(data.booking_date);
+        if (closedReason) {
+          errEl.textContent = 'ไม่สามารถเปลี่ยนเป็น' + closedReason + 'ได้';
           errEl.classList.remove('hidden');
           return;
         }
